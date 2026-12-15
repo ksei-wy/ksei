@@ -339,7 +339,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-(async function(){
+(function(){
   // Change this passcode to whatever secret password you want!
   var OWNER_PASSCODE = 'jemima2026';
   var isOwner = false;
@@ -348,22 +348,7 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
   var firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
   var db = null;
   var user = null;
-
-  if(firebaseConfig){
-    try{
-      var app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
-      var auth = getAuth(app);
-      if(typeof __initial_auth_token !== 'undefined' && __initial_auth_token){
-        await signInWithCustomToken(auth, __initial_auth_token);
-      } else {
-        await signInAnonymously(auth);
-      }
-      user = auth.currentUser;
-    } catch(err){
-      console.error('Connection error:', err);
-    }
-  }
+  var localItems = [];
 
   var ownerToggleBtn = document.getElementById('ownerToggleBtn'),
       ownerAuthBox = document.getElementById('ownerAuthBox'),
@@ -405,7 +390,8 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
     });
   }
 
-  ownerToggleBtn.onclick = function(){
+  // Attach Owner Mode & Unlock buttons immediately so they always respond right away
+  ownerToggleBtn.addEventListener('click', function(){
     if(isOwner){
       isOwner = false;
       syncOwnerUI();
@@ -413,12 +399,14 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
       var showing = ownerAuthBox.style.display === 'flex';
       ownerAuthBox.style.display = showing ? 'none' : 'flex';
       ownerMsg.style.display = 'none';
-      if(!showing) ownerPassInput.focus();
+      if(!showing){
+        setTimeout(function(){ ownerPassInput.focus(); }, 10);
+      }
     }
-  };
+  });
 
   function tryUnlock(){
-    if(ownerPassInput.value === OWNER_PASSCODE){
+    if(ownerPassInput.value.trim() === OWNER_PASSCODE){
       isOwner = true;
       ownerPassInput.value = '';
       syncOwnerUI();
@@ -428,7 +416,7 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
     }
   }
 
-  ownerUnlockBtn.onclick = tryUnlock;
+  ownerUnlockBtn.addEventListener('click', tryUnlock);
   ownerPassInput.addEventListener('keydown', function(e){
     if(e.key === 'Enter'){
       e.preventDefault();
@@ -454,9 +442,8 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
 
   function fileToDataUrl(file){
     return new Promise(function(resolve, reject){
-      // Keep stored documents safely under 700 KB so they save reliably
-      if(file.size > 700 * 1024){
-        reject(new Error('File "' + file.name + '" is over 700 KB. Please upload smaller files or share a Google Drive link ♡'));
+      if(db && file.size > 700 * 1024){
+        reject(new Error('File "' + file.name + '" is over 700 KB. Please upload smaller files or share a link ♡'));
         return;
       }
       var reader = new FileReader();
@@ -516,7 +503,7 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
     items.forEach(function(item){
       var tr = document.createElement('tr');
 
-      // Column 1: Label (editable only in Owner Mode, auto-saves on change)
+      // Column 1: Label
       var tdLabel = document.createElement('td');
       var nameBox = document.createElement('input');
       nameBox.type = 'text';
@@ -527,12 +514,15 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
       nameBox.style.pointerEvents = isOwner ? '' : 'none';
       nameBox.setAttribute('aria-label', 'Edit label');
       nameBox.onchange = async function(){
-        if(!isOwner || !db || !user || !item.id) return;
-        try{
-          var docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', item.id);
-          await updateDoc(docRef, { label: nameBox.value.trim() });
-        } catch(err){
-          showStatus('Could not update label.');
+        if(!isOwner) return;
+        item.label = nameBox.value.trim();
+        if(db && user && item.id){
+          try{
+            var docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', item.id);
+            await updateDoc(docRef, { label: item.label });
+          } catch(err){
+            showStatus('Could not update label.');
+          }
         }
       };
       tdLabel.appendChild(nameBox);
@@ -560,7 +550,7 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
         tdDoc.appendChild(dashDoc);
       }
 
-      // Column 4: Remove button (only visible in Owner Mode)
+      // Column 4: Remove button
       var tdRm = document.createElement('td');
       tdRm.className = 'owner-col';
       tdRm.style.textAlign = 'center';
@@ -571,12 +561,17 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
       x.textContent = '✕';
       x.setAttribute('aria-label', 'Remove ' + (item.label || 'project'));
       x.onclick = async function(){
-        if(!isOwner || !db || !user || !item.id) return;
-        try{
-          var docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', item.id);
-          await deleteDoc(docRef);
-        } catch(err){
-          showStatus('Could not remove item.');
+        if(!isOwner) return;
+        if(db && user && item.id){
+          try{
+            var docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', item.id);
+            await deleteDoc(docRef);
+          } catch(err){
+            showStatus('Could not remove item.');
+          }
+        } else {
+          localItems = localItems.filter(function(it){ return it !== item; });
+          renderTable(localItems);
         }
       };
       tdRm.appendChild(x);
@@ -591,41 +586,59 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
     toggle();
   }
 
-  // Listen for live public project entries so anyone opening the page sees them
-  if(db && user){
-    var projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'projects');
-    onSnapshot(projectsCol, function(snapshot){
-      var list = [];
-      snapshot.forEach(function(d){
-        var data = d.data();
-        data.id = d.id;
-        list.push(data);
-      });
-      renderTable(list);
-    }, function(error){
-      console.error('Sync error:', error);
-    });
-  }
+  // Connect to cloud storage in the background without blocking UI clicks
+  (async function initCloud(){
+    if(!firebaseConfig) return;
+    try{
+      var app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      var auth = getAuth(app);
+      if(typeof __initial_auth_token !== 'undefined' && __initial_auth_token){
+        await signInWithCustomToken(auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(auth);
+      }
+      user = auth.currentUser;
+      if(db && user){
+        var projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'projects');
+        onSnapshot(projectsCol, function(snapshot){
+          var list = [];
+          snapshot.forEach(function(d){
+            var data = d.data();
+            data.id = d.id;
+            list.push(data);
+          });
+          renderTable(list);
+        }, function(error){
+          console.error('Sync error:', error);
+        });
+      }
+    } catch(err){
+      console.error('Connection error:', err);
+    }
+  })();
 
   async function saveEntry(labelText, rawUrl, fileObj){
-    if(!db || !user){
-      showStatus('Storage not ready yet. Please refresh ♡');
-      return;
-    }
     var docName = '';
     var docData = '';
     if(fileObj){
       docName = fileObj.name;
       docData = await fileToDataUrl(fileObj);
     }
-    var projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'projects');
-    await addDoc(projectsCol, {
+    var entry = {
       label: labelText,
       link: rawUrl || '',
       docName: docName,
       docData: docData,
       createdAt: Date.now()
-    });
+    };
+    if(db && user){
+      var projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'projects');
+      await addDoc(projectsCol, entry);
+    } else {
+      localItems.push(entry);
+      renderTable(localItems);
+    }
   }
 
   async function submitEntry(){
