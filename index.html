@@ -38,7 +38,7 @@ body{
 .script{font-family:"Pinyon Script","Snell Roundhand",cursive;font-weight:400}
 .serif{font-family:"Cormorant Garamond",Georgia,serif}
 
-/* gingham ribbon strip */
+
 .gingham{
   height:22px;border-radius:11px;margin-bottom:18px;
   background:
@@ -51,7 +51,7 @@ body{
 .topbar b{color:var(--rose)}
 .topbar a{color:var(--rose);text-decoration:none;border:1.5px solid var(--pink);padding:4px 14px;border-radius:99px;background:var(--paper)}
 
-/* hero */
+
 .hero{text-align:center;padding:10px 6px 6px}
 .hero .kicker{font-style:italic;font-size:1.1rem;color:var(--soft)}
 .hero h1{font-size:clamp(3rem,15vw,4.4rem);line-height:1;margin:6px 0 4px;color:var(--rose);text-shadow:2px 2px 0 var(--blush)}
@@ -66,7 +66,6 @@ body{
 .btn:focus-visible,.topbar a:focus-visible{outline:3px solid var(--sage);outline-offset:3px}
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--pink)}
 
-/* diary page */
 .card-wrap{position:relative;margin:40px 6px 0}
 .diary{
   position:relative;background:var(--paper);border:2px solid var(--pink);
@@ -115,7 +114,7 @@ body{
   box-shadow:0 6px 16px var(--shadow);
 }
 .note::before{
-  content:"🎀";position:absolute;top:-16px;left:18px;font-size:1.7rem;
+  content:"૮ ྀིᴗ͈ . ᴗ͈ ྀིა";position:absolute;top:-1px;left:20px;font-size:1rem;
 }
 .note h3{margin:0 0 8px;font-size:1.25rem;color:var(--rose);font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-style:italic}
 .note p{margin:0;font-size:.95rem}
@@ -126,19 +125,77 @@ body{
   content:"♡";position:absolute;left:-36px;top:20px;color:var(--rose);background:var(--bg);font-size:1.1rem;
 }
 .when{font-size:.82rem;color:var(--soft);margin-bottom:4px}
-.drop{border:2px dashed var(--pink);border-radius:22px;background:var(--paper);text-align:center;padding:24px 16px;transition:background .2s}
-.drop.over{background:var(--blush);border-color:var(--rose)}
-.drop p{margin:0 0 12px;color:var(--soft);font-size:.9rem}
-.files{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px}
-.file{display:flex;align-items:center;gap:12px;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:10px 12px;box-shadow:0 4px 12px var(--shadow)}
-.thumb{flex:none;width:52px;height:52px;border-radius:12px;background:var(--blush);display:grid;place-items:center;overflow:hidden;font-size:1.4rem}
-.thumb img{width:100%;height:100%;object-fit:cover}
-.meta{min-width:0;flex:1}
-.meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.92rem}
-.meta small{color:var(--soft)}
-.rm{flex:none;border:0;background:var(--blush);color:var(--rose);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:1rem}
+
+/* projects section (3-column table: Label, Link, Document) */
+.proj-box{
+  background:var(--paper);border:2px dashed var(--pink);border-radius:22px;
+  padding:20px 16px;box-shadow:0 6px 16px var(--shadow);transition:background .2s;
+}
+.proj-box.over{background:var(--blush);border-color:var(--rose)}
+.proj-row{display:flex;flex-direction:column;gap:10px}
+.proj-field{
+  width:100%;font:400 .92rem "Quicksand",sans-serif;color:var(--ink);
+  background:var(--bg);border:1.5px solid var(--line);border-radius:14px;
+  padding:10px 14px;outline:none;transition:border-color .2s;
+}
+.proj-field::placeholder{color:var(--soft)}
+.proj-field:focus{border-color:var(--rose)}
+.proj-file-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.proj-file-name{
+  font-size:.84rem;color:var(--soft);font-style:italic;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:120px;
+}
+.proj-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.proj-actions .btn{padding:8px 18px;font-size:.86rem}
+.proj-hint{margin:10px 0 0;text-align:center;color:var(--soft);font-size:.82rem}
+
+.table-wrap{
+  margin-top:18px;background:var(--paper);border:1.5px solid var(--line);
+  border-radius:20px;overflow-x:auto;box-shadow:0 6px 16px var(--shadow);
+}
+.proj-table{width:100%;border-collapse:collapse;text-align:left;font-size:.88rem}
+.proj-table th{
+  background:var(--blush);color:var(--rose);font-weight:600;
+  padding:11px 10px;border-bottom:1.5px solid var(--pink);font-size:.82rem;
+}
+.proj-table td{
+  padding:10px;border-bottom:1px dashed var(--line);vertical-align:middle;
+}
+.proj-table tr:last-child td{border-bottom:none}
+.label-input{
+  width:100%;min-width:95px;font:600 .88rem "Quicksand",sans-serif;color:var(--ink);
+  background:transparent;border:1px solid transparent;border-radius:8px;padding:4px 6px;
+}
+.label-input:hover,.label-input:focus{
+  background:var(--bg);border-color:var(--pink);outline:none;
+}
+.open-link{
+  display:inline-flex;align-items:center;gap:5px;color:var(--rose);font-weight:600;
+  text-decoration:none;word-break:break-word;
+}
+.open-link:hover{text-decoration:underline}
+.open-badge{
+  display:inline-block;font-size:.72rem;padding:2px 7px;border-radius:99px;
+  background:var(--blush);color:var(--rose);border:1px solid var(--pink);
+  text-decoration:none;white-space:nowrap;
+}
+.rm{flex:none;border:0;background:var(--blush);color:var(--rose);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:.9rem;display:inline-grid;place-items:center}
 .rm:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
 .empty{text-align:center;color:var(--soft);font-style:italic;margin:14px 0 0}
+
+/* owner lock bar */
+.owner-bar{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.owner-pill{
+  font:600 .8rem "Quicksand",sans-serif;padding:5px 14px;border-radius:99px;
+  border:1.5px solid var(--pink);background:var(--paper);color:var(--rose);cursor:pointer;
+}
+.owner-pass{
+  font:400 .85rem "Quicksand",sans-serif;padding:6px 12px;border-radius:99px;
+  border:1.5px solid var(--pink);background:var(--paper);color:var(--ink);outline:none;width:170px;
+}
+.owner-pass:focus{border-color:var(--rose)}
+.owner-msg{font-size:.8rem;color:var(--rose);text-align:center;margin:-6px 0 12px;font-style:italic}
+.label-readonly{font:600 .88rem "Quicksand",sans-serif;color:var(--ink)}
 footer{text-align:center;margin-top:40px;color:var(--soft)}
 footer .script{font-size:1.8rem;color:var(--rose)}
 </style>
@@ -169,7 +226,7 @@ footer .script{font-size:1.8rem;color:var(--rose)}
       <div class="d-head">
         <div class="photo times" aria-hidden="true">JK</div>
         <div>
-          <div class="d-label">‧₊ ᵎᵎ 🍒 ⋅ ˚✮</div>
+          <div class="d-label">‧₊ ᵎᵎ ۶ৎ ⋅ ˚✮</div>
           <h2 class="serif">Jemima Kesia Pallasigue</h2>
           <div class="sub">student identification / BSIT</div>
         </div>
@@ -228,62 +285,294 @@ footer .script{font-size:1.8rem;color:var(--rose)}
   <section id="projects">
     <h2 class="sec-title"><span class="script">Projects</span></h2>
     <p class="sec-note">my files &amp; school works</p>
-    <div class="drop" id="drop">
-      <p>Drag and drop files here, or choose them from your device.</p>
-      <button class="btn fill" type="button" id="pick">Add files</button>
+
+    <div class="owner-bar">
+      <button class="owner-pill" type="button" id="ownerToggleBtn">🔒 Owner Mode</button>
+      <div id="ownerAuthBox" style="display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">
+        <input class="owner-pass" type="password" id="ownerPassInput" placeholder="Enter passcode..." aria-label="Owner passcode">
+        <button class="btn fill" type="button" id="ownerUnlockBtn" style="padding:5px 14px;font-size:.8rem;">Unlock</button>
+      </div>
+    </div>
+    <p class="owner-msg" id="ownerMsg" style="display:none;"></p>
+
+    <div class="proj-box" id="drop" style="display:none;">
+      <div class="proj-row">
+        <input class="proj-field" type="text" id="projLabel" placeholder="1. Label / Project Name (e.g. ITE 103 Activity 1)" aria-label="Label or Project Name">
+        <input class="proj-field" type="url" id="projLink" placeholder="2. Paste Link URL (optional, https://...)" aria-label="Project link URL">
+        <div class="proj-file-row">
+          <button class="btn" type="button" id="pick" style="padding:8px 14px;font-size:.84rem;">3. Choose Document</button>
+          <span class="proj-file-name" id="chosenFileText">No document chosen</span>
+        </div>
+        <div class="proj-actions">
+          <button class="btn fill" type="button" id="addEntryBtn">Add to Table ♡</button>
+        </div>
+      </div>
+      <p class="proj-hint">enter a link, attach a document, or both — or drag &amp; drop a file here ♡</p>
       <input id="fileInput" type="file" multiple hidden>
     </div>
-    <ul class="files" id="files" aria-live="polite"></ul>
-    <p class="empty" id="empty">No files yet. Your first project goes here ♡</p>
+
+    <div class="table-wrap" id="tableWrap" style="display:none;">
+      <table class="proj-table">
+        <thead>
+          <tr>
+            <th>Label</th>
+            <th>Link</th>
+            <th>Document</th>
+            <th class="owner-col" style="width:40px;text-align:center;display:none;"></th>
+          </tr>
+        </thead>
+        <tbody id="projBody" aria-live="polite"></tbody>
+      </table>
+    </div>
+
+    <p class="empty" id="empty">No files or links yet. Your first project goes here ♡</p>
   </section>
 
   <footer>
-    <div class="script">Jemima Kesia Pallasigue ୨ৎ</div>
-    
+    <div class="script">૮₍´｡ᵔ ꈊ ᵔ｡`₎ა</div>
   </footer>
 </div>
+
 <script>
 (function(){
-  var input=document.getElementById('fileInput'),list=document.getElementById('files'),
-      empty=document.getElementById('empty'),drop=document.getElementById('drop'),pick=document.getElementById('pick');
-  function size(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';}
-  function icon(f){
-    var t=f.type,n=f.name.toLowerCase();
-    if(t.indexOf('video')===0)return '🎬';
-    if(t.indexOf('audio')===0)return '🎵';
-    if(/\.pdf$/.test(n))return '📕';
-    if(/\.(docx?|txt)$/.test(n))return '📝';
-    if(/\.pptx?$/.test(n))return '🎀';
-    if(/\.(xlsx?|csv)$/.test(n))return '📊';
-    if(/\.(zip|rar)$/.test(n))return '🗂️';
-    return '📄';
-  }
-  function toggle(){empty.style.display=list.children.length?'none':'';}
-  function add(files){
-    Array.prototype.forEach.call(files,function(f){
-      var li=document.createElement('li');li.className='file';
-      var th=document.createElement('div');th.className='thumb';
-      var url=null;
-      if(f.type.indexOf('image/')===0){
-        url=URL.createObjectURL(f);
-        var im=document.createElement('img');im.src=url;im.alt='';th.appendChild(im);
-      }else{th.textContent=icon(f);}
-      var m=document.createElement('div');m.className='meta';
-      var b=document.createElement('b');b.textContent=f.name;
-      var s=document.createElement('small');s.textContent=size(f.size);
-      m.appendChild(b);m.appendChild(s);
-      var x=document.createElement('button');x.type='button';x.className='rm';
-      x.textContent='✕';x.setAttribute('aria-label','Remove '+f.name);
-      x.onclick=function(){if(url)URL.revokeObjectURL(url);li.remove();toggle();};
-      li.appendChild(th);li.appendChild(m);li.appendChild(x);list.appendChild(li);
+  // Change this passcode to whatever secret password you want!
+  var OWNER_PASSCODE = 'kesiacutie1';
+  var isOwner = false;
+
+  var ownerToggleBtn = document.getElementById('ownerToggleBtn'),
+      ownerAuthBox = document.getElementById('ownerAuthBox'),
+      ownerPassInput = document.getElementById('ownerPassInput'),
+      ownerUnlockBtn = document.getElementById('ownerUnlockBtn'),
+      ownerMsg = document.getElementById('ownerMsg'),
+      input = document.getElementById('fileInput'),
+      pick = document.getElementById('pick'),
+      drop = document.getElementById('drop'),
+      labelInput = document.getElementById('projLabel'),
+      linkInput = document.getElementById('projLink'),
+      chosenFileText = document.getElementById('chosenFileText'),
+      addEntryBtn = document.getElementById('addEntryBtn'),
+      tableWrap = document.getElementById('tableWrap'),
+      tbody = document.getElementById('projBody'),
+      empty = document.getElementById('empty'),
+      pendingFiles = [];
+
+  function syncOwnerUI(){
+    drop.style.display = isOwner ? '' : 'none';
+    ownerToggleBtn.textContent = isOwner ? '❀ Lock Owner Mode' : '❀ Owner Mode';
+    if(isOwner){
+      ownerAuthBox.style.display = 'none';
+      ownerMsg.style.display = 'none';
+    }
+    var ownerCols = document.querySelectorAll('.owner-col');
+    ownerCols.forEach(function(el){
+      el.style.display = isOwner ? '' : 'none';
     });
+    var labelInputs = tbody.querySelectorAll('.label-input');
+    labelInputs.forEach(function(inp){
+      inp.readOnly = !isOwner;
+      inp.style.pointerEvents = isOwner ? '' : 'none';
+    });
+  }
+
+  ownerToggleBtn.onclick = function(){
+    if(isOwner){
+      isOwner = false;
+      syncOwnerUI();
+    } else {
+      var showing = ownerAuthBox.style.display === 'flex';
+      ownerAuthBox.style.display = showing ? 'none' : 'flex';
+      ownerMsg.style.display = 'none';
+      if(!showing) ownerPassInput.focus();
+    }
+  };
+
+  function tryUnlock(){
+    if(ownerPassInput.value === OWNER_PASSCODE){
+      isOwner = true;
+      ownerPassInput.value = '';
+      syncOwnerUI();
+    } else {
+      ownerMsg.textContent = 'Incorrect passcode ♡';
+      ownerMsg.style.display = '';
+      ownerPassInput.focus();
+    }
+  }
+
+  ownerUnlockBtn.onclick = tryUnlock;
+  ownerPassInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      tryUnlock();
+    }
+  });
+
+  function toggle(){
+    var hasRows = tbody.children.length > 0;
+    tableWrap.style.display = hasRows ? '' : 'none';
+    empty.style.display = hasRows ? 'none' : '';
+  }
+
+  function updateChosenText(){
+    if(!pendingFiles.length){
+      chosenFileText.textContent = 'No document chosen';
+    } else if(pendingFiles.length === 1){
+      chosenFileText.textContent = pendingFiles[0].name;
+    } else {
+      chosenFileText.textContent = pendingFiles.length + ' documents selected';
+    }
+  }
+
+  function makeOpenLink(text, href){
+    var a = document.createElement('a');
+    a.className = 'open-link';
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = text;
+
+    var badge = document.createElement('span');
+    badge.className = 'open-badge';
+    badge.textContent = 'Open ↗';
+    a.appendChild(badge);
+    return a;
+  }
+
+  function addRow(labelText, rawUrl, fileObj){
+    var tr = document.createElement('tr');
+    var blobUrl = fileObj ? URL.createObjectURL(fileObj) : null;
+
+    // Column 1: Label (editable only in Owner Mode)
+    var tdLabel = document.createElement('td');
+    var nameBox = document.createElement('input');
+    nameBox.type = 'text';
+    nameBox.className = 'label-input';
+    nameBox.value = labelText;
+    nameBox.placeholder = 'Add label...';
+    nameBox.readOnly = !isOwner;
+    nameBox.style.pointerEvents = isOwner ? '' : 'none';
+    nameBox.setAttribute('aria-label', 'Edit label');
+    tdLabel.appendChild(nameBox);
+
+    // Column 2: Link
+    var tdLink = document.createElement('td');
+    if(rawUrl){
+      var href = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
+      tdLink.appendChild(makeOpenLink(rawUrl, href));
+    } else {
+      var dashLink = document.createElement('span');
+      dashLink.style.color = 'var(--soft)';
+      dashLink.textContent = '—';
+      tdLink.appendChild(dashLink);
+    }
+
+    // Column 3: Document
+    var tdDoc = document.createElement('td');
+    if(fileObj && blobUrl){
+      tdDoc.appendChild(makeOpenLink('۶ৎ ' + fileObj.name, blobUrl));
+    } else {
+      var dashDoc = document.createElement('span');
+      dashDoc.style.color = 'var(--soft)';
+      dashDoc.textContent = '—';
+      tdDoc.appendChild(dashDoc);
+    }
+
+    // Column 4: Remove button (only visible in Owner Mode)
+    var tdRm = document.createElement('td');
+    tdRm.className = 'owner-col';
+    tdRm.style.textAlign = 'center';
+    tdRm.style.display = isOwner ? '' : 'none';
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'rm';
+    x.textContent = '✕';
+    x.setAttribute('aria-label', 'Remove ' + labelText);
+    x.onclick = function(){
+      if(!isOwner) return;
+      if(blobUrl) URL.revokeObjectURL(blobUrl);
+      tr.remove();
+      toggle();
+    };
+    tdRm.appendChild(x);
+
+    tr.appendChild(tdLabel);
+    tr.appendChild(tdLink);
+    tr.appendChild(tdDoc);
+    tr.appendChild(tdRm);
+    tbody.appendChild(tr);
     toggle();
   }
-  pick.onclick=function(){input.click();};
-  input.onchange=function(){add(input.files);input.value='';};
-  ['dragenter','dragover'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add('over');});});
-  ['dragleave','drop'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.remove('over');});});
-  drop.addEventListener('drop',function(ev){add(ev.dataTransfer.files);});
+
+  function submitEntry(){
+    if(!isOwner) return;
+    var customLabel = labelInput.value.trim();
+    var rawUrl = linkInput.value.trim();
+
+    if(!rawUrl && !pendingFiles.length){
+      linkInput.focus();
+      return;
+    }
+
+    if(pendingFiles.length){
+      pendingFiles.forEach(function(f, idx){
+        var baseName = f.name.replace(/\.[^/.]+$/, '');
+        var rowLabel = customLabel
+          ? (pendingFiles.length > 1 ? customLabel + ' (' + (idx + 1) + ')' : customLabel)
+          : baseName;
+        addRow(rowLabel, rawUrl, f);
+      });
+    } else {
+      var fallbackLabel = customLabel || rawUrl.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0];
+      addRow(fallbackLabel, rawUrl, null);
+    }
+
+    labelInput.value = '';
+    linkInput.value = '';
+    pendingFiles = [];
+    updateChosenText();
+  }
+
+  addEntryBtn.onclick = submitEntry;
+
+  [labelInput, linkInput].forEach(function(el){
+    el.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        submitEntry();
+      }
+    });
+  });
+
+  pick.onclick = function(){ input.click(); };
+  input.onchange = function(){
+    if(input.files.length){
+      pendingFiles = Array.prototype.slice.call(input.files);
+      updateChosenText();
+    }
+    input.value = '';
+  };
+
+  ['dragenter', 'dragover'].forEach(function(e){
+    drop.addEventListener(e, function(ev){
+      ev.preventDefault();
+      drop.classList.add('over');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function(e){
+    drop.addEventListener(e, function(ev){
+      ev.preventDefault();
+      drop.classList.remove('over');
+    });
+  });
+  drop.addEventListener('drop', function(ev){
+    if(!isOwner) return;
+    if(ev.dataTransfer && ev.dataTransfer.files.length){
+      pendingFiles = Array.prototype.slice.call(ev.dataTransfer.files);
+      updateChosenText();
+      if(!labelInput.value.trim() && !linkInput.value.trim()){
+        submitEntry();
+      }
+    }
+  });
 })();
 </script>
 </body>
