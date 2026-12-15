@@ -38,7 +38,7 @@ body{
 .script{font-family:"Pinyon Script","Snell Roundhand",cursive;font-weight:400}
 .serif{font-family:"Cormorant Garamond",Georgia,serif}
 
-
+/* gingham ribbon strip */
 .gingham{
   height:22px;border-radius:11px;margin-bottom:18px;
   background:
@@ -51,7 +51,7 @@ body{
 .topbar b{color:var(--rose)}
 .topbar a{color:var(--rose);text-decoration:none;border:1.5px solid var(--pink);padding:4px 14px;border-radius:99px;background:var(--paper)}
 
-
+/* hero */
 .hero{text-align:center;padding:10px 6px 6px}
 .hero .kicker{font-style:italic;font-size:1.1rem;color:var(--soft)}
 .hero h1{font-size:clamp(3rem,15vw,4.4rem);line-height:1;margin:6px 0 4px;color:var(--rose);text-shadow:2px 2px 0 var(--blush)}
@@ -66,6 +66,7 @@ body{
 .btn:focus-visible,.topbar a:focus-visible{outline:3px solid var(--sage);outline-offset:3px}
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--pink)}
 
+/* diary page */
 .card-wrap{position:relative;margin:40px 6px 0}
 .diary{
   position:relative;background:var(--paper);border:2px solid var(--pink);
@@ -333,11 +334,36 @@ footer .script{font-size:1.8rem;color:var(--rose)}
   </footer>
 </div>
 
-<script>
-(function(){
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+(async function(){
   // Change this passcode to whatever secret password you want!
-  var OWNER_PASSCODE = 'kesiacutie1';
+  var OWNER_PASSCODE = 'jemima2026';
   var isOwner = false;
+
+  var appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+  var firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+  var db = null;
+  var user = null;
+
+  if(firebaseConfig){
+    try{
+      var app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      var auth = getAuth(app);
+      if(typeof __initial_auth_token !== 'undefined' && __initial_auth_token){
+        await signInWithCustomToken(auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(auth);
+      }
+      user = auth.currentUser;
+    } catch(err){
+      console.error('Connection error:', err);
+    }
+  }
 
   var ownerToggleBtn = document.getElementById('ownerToggleBtn'),
       ownerAuthBox = document.getElementById('ownerAuthBox'),
@@ -356,9 +382,14 @@ footer .script{font-size:1.8rem;color:var(--rose)}
       empty = document.getElementById('empty'),
       pendingFiles = [];
 
+  function showStatus(msg){
+    ownerMsg.textContent = msg;
+    ownerMsg.style.display = msg ? '' : 'none';
+  }
+
   function syncOwnerUI(){
     drop.style.display = isOwner ? '' : 'none';
-    ownerToggleBtn.textContent = isOwner ? '❀ Lock Owner Mode' : '❀ Owner Mode';
+    ownerToggleBtn.textContent = isOwner ? '🔓 Lock Owner Mode' : '🔒 Owner Mode';
     if(isOwner){
       ownerAuthBox.style.display = 'none';
       ownerMsg.style.display = 'none';
@@ -392,8 +423,7 @@ footer .script{font-size:1.8rem;color:var(--rose)}
       ownerPassInput.value = '';
       syncOwnerUI();
     } else {
-      ownerMsg.textContent = 'Incorrect passcode ♡';
-      ownerMsg.style.display = '';
+      showStatus('Incorrect passcode ♡');
       ownerPassInput.focus();
     }
   }
@@ -422,12 +452,54 @@ footer .script{font-size:1.8rem;color:var(--rose)}
     }
   }
 
-  function makeOpenLink(text, href){
+  function fileToDataUrl(file){
+    return new Promise(function(resolve, reject){
+      // Keep stored documents safely under 700 KB so they save reliably
+      if(file.size > 700 * 1024){
+        reject(new Error('File "' + file.name + '" is over 700 KB. Please upload smaller files or share a Google Drive link ♡'));
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function(){ resolve(reader.result); };
+      reader.onerror = function(){ reject(new Error('Could not read file.')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function dataUrlToBlobUrl(dataUrl){
+    try{
+      var parts = dataUrl.split(',');
+      var mime = parts[0].match(/:(.*?);/)[1];
+      var bstr = atob(parts[1]);
+      var n = bstr.length;
+      var u8arr = new Uint8Array(n);
+      while(n--) u8arr[n] = bstr.charCodeAt(n);
+      return URL.createObjectURL(new Blob([u8arr], { type: mime }));
+    } catch(e){
+      return dataUrl;
+    }
+  }
+
+  function makeOpenLink(text, href, isDataUrl, downloadName){
     var a = document.createElement('a');
     a.className = 'open-link';
-    a.href = href;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
+    a.href = isDataUrl ? '#' : href;
+    if(!isDataUrl){
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    } else {
+      a.onclick = function(ev){
+        ev.preventDefault();
+        var blobUrl = dataUrlToBlobUrl(href);
+        var win = window.open(blobUrl, '_blank', 'noopener,noreferrer');
+        if(!win){
+          var dl = document.createElement('a');
+          dl.href = blobUrl;
+          dl.download = downloadName || 'document';
+          dl.click();
+        }
+      };
+    }
     a.textContent = text;
 
     var badge = document.createElement('span');
@@ -437,72 +509,126 @@ footer .script{font-size:1.8rem;color:var(--rose)}
     return a;
   }
 
-  function addRow(labelText, rawUrl, fileObj){
-    var tr = document.createElement('tr');
-    var blobUrl = fileObj ? URL.createObjectURL(fileObj) : null;
+  function renderTable(items){
+    tbody.innerHTML = '';
+    items.sort(function(a, b){ return (a.createdAt || 0) - (b.createdAt || 0); });
 
-    // Column 1: Label (editable only in Owner Mode)
-    var tdLabel = document.createElement('td');
-    var nameBox = document.createElement('input');
-    nameBox.type = 'text';
-    nameBox.className = 'label-input';
-    nameBox.value = labelText;
-    nameBox.placeholder = 'Add label...';
-    nameBox.readOnly = !isOwner;
-    nameBox.style.pointerEvents = isOwner ? '' : 'none';
-    nameBox.setAttribute('aria-label', 'Edit label');
-    tdLabel.appendChild(nameBox);
+    items.forEach(function(item){
+      var tr = document.createElement('tr');
 
-    // Column 2: Link
-    var tdLink = document.createElement('td');
-    if(rawUrl){
-      var href = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
-      tdLink.appendChild(makeOpenLink(rawUrl, href));
-    } else {
-      var dashLink = document.createElement('span');
-      dashLink.style.color = 'var(--soft)';
-      dashLink.textContent = '—';
-      tdLink.appendChild(dashLink);
-    }
+      // Column 1: Label (editable only in Owner Mode, auto-saves on change)
+      var tdLabel = document.createElement('td');
+      var nameBox = document.createElement('input');
+      nameBox.type = 'text';
+      nameBox.className = 'label-input';
+      nameBox.value = item.label || '';
+      nameBox.placeholder = 'Add label...';
+      nameBox.readOnly = !isOwner;
+      nameBox.style.pointerEvents = isOwner ? '' : 'none';
+      nameBox.setAttribute('aria-label', 'Edit label');
+      nameBox.onchange = async function(){
+        if(!isOwner || !db || !user || !item.id) return;
+        try{
+          var docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', item.id);
+          await updateDoc(docRef, { label: nameBox.value.trim() });
+        } catch(err){
+          showStatus('Could not update label.');
+        }
+      };
+      tdLabel.appendChild(nameBox);
 
-    // Column 3: Document
-    var tdDoc = document.createElement('td');
-    if(fileObj && blobUrl){
-      tdDoc.appendChild(makeOpenLink('۶ৎ ' + fileObj.name, blobUrl));
-    } else {
-      var dashDoc = document.createElement('span');
-      dashDoc.style.color = 'var(--soft)';
-      dashDoc.textContent = '—';
-      tdDoc.appendChild(dashDoc);
-    }
+      // Column 2: Link
+      var tdLink = document.createElement('td');
+      if(item.link){
+        var href = /^https?:\/\//i.test(item.link) ? item.link : 'https://' + item.link;
+        tdLink.appendChild(makeOpenLink(item.link, href, false));
+      } else {
+        var dashLink = document.createElement('span');
+        dashLink.style.color = 'var(--soft)';
+        dashLink.textContent = '—';
+        tdLink.appendChild(dashLink);
+      }
 
-    // Column 4: Remove button (only visible in Owner Mode)
-    var tdRm = document.createElement('td');
-    tdRm.className = 'owner-col';
-    tdRm.style.textAlign = 'center';
-    tdRm.style.display = isOwner ? '' : 'none';
-    var x = document.createElement('button');
-    x.type = 'button';
-    x.className = 'rm';
-    x.textContent = '✕';
-    x.setAttribute('aria-label', 'Remove ' + labelText);
-    x.onclick = function(){
-      if(!isOwner) return;
-      if(blobUrl) URL.revokeObjectURL(blobUrl);
-      tr.remove();
-      toggle();
-    };
-    tdRm.appendChild(x);
+      // Column 3: Document
+      var tdDoc = document.createElement('td');
+      if(item.docName && item.docData){
+        tdDoc.appendChild(makeOpenLink('۶ৎ ' + item.docName, item.docData, true, item.docName));
+      } else {
+        var dashDoc = document.createElement('span');
+        dashDoc.style.color = 'var(--soft)';
+        dashDoc.textContent = '—';
+        tdDoc.appendChild(dashDoc);
+      }
 
-    tr.appendChild(tdLabel);
-    tr.appendChild(tdLink);
-    tr.appendChild(tdDoc);
-    tr.appendChild(tdRm);
-    tbody.appendChild(tr);
+      // Column 4: Remove button (only visible in Owner Mode)
+      var tdRm = document.createElement('td');
+      tdRm.className = 'owner-col';
+      tdRm.style.textAlign = 'center';
+      tdRm.style.display = isOwner ? '' : 'none';
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'rm';
+      x.textContent = '✕';
+      x.setAttribute('aria-label', 'Remove ' + (item.label || 'project'));
+      x.onclick = async function(){
+        if(!isOwner || !db || !user || !item.id) return;
+        try{
+          var docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', item.id);
+          await deleteDoc(docRef);
+        } catch(err){
+          showStatus('Could not remove item.');
+        }
+      };
+      tdRm.appendChild(x);
+
+      tr.appendChild(tdLabel);
+      tr.appendChild(tdLink);
+      tr.appendChild(tdDoc);
+      tr.appendChild(tdRm);
+      tbody.appendChild(tr);
+    });
+
     toggle();
   }
 
-  function submitEntry(){
+  // Listen for live public project entries so anyone opening the page sees them
+  if(db && user){
+    var projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'projects');
+    onSnapshot(projectsCol, function(snapshot){
+      var list = [];
+      snapshot.forEach(function(d){
+        var data = d.data();
+        data.id = d.id;
+        list.push(data);
+      });
+      renderTable(list);
+    }, function(error){
+      console.error('Sync error:', error);
+    });
+  }
+
+  async function saveEntry(labelText, rawUrl, fileObj){
+    if(!db || !user){
+      showStatus('Storage not ready yet. Please refresh ♡');
+      return;
+    }
+    var docName = '';
+    var docData = '';
+    if(fileObj){
+      docName = fileObj.name;
+      docData = await fileToDataUrl(fileObj);
+    }
+    var projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'projects');
+    await addDoc(projectsCol, {
+      label: labelText,
+      link: rawUrl || '',
+      docName: docName,
+      docData: docData,
+      createdAt: Date.now()
+    });
+  }
+
+  async function submitEntry(){
     if(!isOwner) return;
     var customLabel = labelInput.value.trim();
     var rawUrl = linkInput.value.trim();
@@ -512,23 +638,35 @@ footer .script{font-size:1.8rem;color:var(--rose)}
       return;
     }
 
-    if(pendingFiles.length){
-      pendingFiles.forEach(function(f, idx){
-        var baseName = f.name.replace(/\.[^/.]+$/, '');
-        var rowLabel = customLabel
-          ? (pendingFiles.length > 1 ? customLabel + ' (' + (idx + 1) + ')' : customLabel)
-          : baseName;
-        addRow(rowLabel, rawUrl, f);
-      });
-    } else {
-      var fallbackLabel = customLabel || rawUrl.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0];
-      addRow(fallbackLabel, rawUrl, null);
-    }
+    addEntryBtn.disabled = true;
+    addEntryBtn.textContent = 'Saving...';
+    showStatus('');
 
-    labelInput.value = '';
-    linkInput.value = '';
-    pendingFiles = [];
-    updateChosenText();
+    try{
+      if(pendingFiles.length){
+        for(var idx = 0; idx < pendingFiles.length; idx++){
+          var f = pendingFiles[idx];
+          var baseName = f.name.replace(/\.[^/.]+$/, '');
+          var rowLabel = customLabel
+            ? (pendingFiles.length > 1 ? customLabel + ' (' + (idx + 1) + ')' : customLabel)
+            : baseName;
+          await saveEntry(rowLabel, rawUrl, f);
+        }
+      } else {
+        var fallbackLabel = customLabel || rawUrl.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0];
+        await saveEntry(fallbackLabel, rawUrl, null);
+      }
+
+      labelInput.value = '';
+      linkInput.value = '';
+      pendingFiles = [];
+      updateChosenText();
+    } catch(err){
+      showStatus(err.message || 'Could not save project ♡');
+    } finally{
+      addEntryBtn.disabled = false;
+      addEntryBtn.textContent = 'Add to Table ♡';
+    }
   }
 
   addEntryBtn.onclick = submitEntry;
