@@ -334,20 +334,18 @@ footer .script{font-size:1.8rem;color:var(--rose)}
   </footer>
 </div>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+<script>
 (function(){
   // Change this passcode to whatever secret password you want!
   var OWNER_PASSCODE = 'jemima2026';
+  var STORAGE_KEY = 'jemima_projects_archive_v1';
   var isOwner = false;
 
   var appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
   var firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
   var db = null;
   var user = null;
+  var fsApi = null;
   var localItems = [];
 
   var ownerToggleBtn = document.getElementById('ownerToggleBtn'),
@@ -366,6 +364,23 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
       tbody = document.getElementById('projBody'),
       empty = document.getElementById('empty'),
       pendingFiles = [];
+
+  function loadLocalFallback(){
+    try{
+      var saved = window.localStorage.getItem(STORAGE_KEY);
+      if(saved) localItems = JSON.parse(saved) || [];
+    } catch(e){
+      localItems = [];
+    }
+  }
+
+  function saveLocalFallback(){
+    try{
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(localItems));
+    } catch(e){
+      showStatus('Storage limit reached for large files—try using a shareable link ♡');
+    }
+  }
 
   function showStatus(msg){
     ownerMsg.textContent = msg;
@@ -390,7 +405,7 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
     });
   }
 
-  // Attach Owner Mode & Unlock buttons immediately so they always respond right away
+  // Standard script listener: works immediately on GitHub Pages and mobile
   ownerToggleBtn.addEventListener('click', function(){
     if(isOwner){
       isOwner = false;
@@ -442,7 +457,7 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
 
   function fileToDataUrl(file){
     return new Promise(function(resolve, reject){
-      if(db && file.size > 700 * 1024){
+      if(file.size > 700 * 1024){
         reject(new Error('File "' + file.name + '" is over 700 KB. Please upload smaller files or share a link ♡'));
         return;
       }
@@ -516,13 +531,15 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
       nameBox.onchange = async function(){
         if(!isOwner) return;
         item.label = nameBox.value.trim();
-        if(db && user && item.id){
+        if(db && user && item.id && fsApi){
           try{
-            var docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', item.id);
-            await updateDoc(docRef, { label: item.label });
+            var docRef = fsApi.doc(db, 'artifacts', appId, 'public', 'data', 'projects', item.id);
+            await fsApi.updateDoc(docRef, { label: item.label });
           } catch(err){
             showStatus('Could not update label.');
           }
+        } else {
+          saveLocalFallback();
         }
       };
       tdLabel.appendChild(nameBox);
@@ -562,15 +579,16 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
       x.setAttribute('aria-label', 'Remove ' + (item.label || 'project'));
       x.onclick = async function(){
         if(!isOwner) return;
-        if(db && user && item.id){
+        if(db && user && item.id && fsApi){
           try{
-            var docRef = doc(db, 'artifacts', appId, 'public', 'data', 'projects', item.id);
-            await deleteDoc(docRef);
+            var docRef = fsApi.doc(db, 'artifacts', appId, 'public', 'data', 'projects', item.id);
+            await fsApi.deleteDoc(docRef);
           } catch(err){
             showStatus('Could not remove item.');
           }
         } else {
           localItems = localItems.filter(function(it){ return it !== item; });
+          saveLocalFallback();
           renderTable(localItems);
         }
       };
@@ -586,22 +604,29 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
     toggle();
   }
 
-  // Connect to cloud storage in the background without blocking UI clicks
+  // Load any saved items immediately, then try connecting cloud storage if available
+  loadLocalFallback();
+  renderTable(localItems);
+
   (async function initCloud(){
     if(!firebaseConfig) return;
     try{
-      var app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
-      var auth = getAuth(app);
+      var appMod = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+      var authMod = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
+      fsApi = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+
+      var app = appMod.initializeApp(firebaseConfig);
+      db = fsApi.getFirestore(app);
+      var auth = authMod.getAuth(app);
       if(typeof __initial_auth_token !== 'undefined' && __initial_auth_token){
-        await signInWithCustomToken(auth, __initial_auth_token);
+        await authMod.signInWithCustomToken(auth, __initial_auth_token);
       } else {
-        await signInAnonymously(auth);
+        await authMod.signInAnonymously(auth);
       }
       user = auth.currentUser;
       if(db && user){
-        var projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'projects');
-        onSnapshot(projectsCol, function(snapshot){
+        var projectsCol = fsApi.collection(db, 'artifacts', appId, 'public', 'data', 'projects');
+        fsApi.onSnapshot(projectsCol, function(snapshot){
           var list = [];
           snapshot.forEach(function(d){
             var data = d.data();
@@ -614,7 +639,7 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
         });
       }
     } catch(err){
-      console.error('Connection error:', err);
+      console.warn('Running in standalone mode:', err);
     }
   })();
 
@@ -632,11 +657,12 @@ import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
       docData: docData,
       createdAt: Date.now()
     };
-    if(db && user){
-      var projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'projects');
-      await addDoc(projectsCol, entry);
+    if(db && user && fsApi){
+      var projectsCol = fsApi.collection(db, 'artifacts', appId, 'public', 'data', 'projects');
+      await fsApi.addDoc(projectsCol, entry);
     } else {
       localItems.push(entry);
+      saveLocalFallback();
       renderTable(localItems);
     }
   }
